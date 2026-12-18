@@ -119,8 +119,6 @@ automation:
   </a>
 </p>
 
-> GitHub ne fournit pas de graphique « installs dans le temps » : le graphe ci-dessus suit les ⭐ (indicateur d'intérêt). Les vrais chiffres d'installation sont le badge et HA Analytics ci-dessus.
-
 ---
 
 ## 🤝 Contribuer
