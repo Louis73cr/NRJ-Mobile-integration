@@ -1,4 +1,4 @@
-"""Intégration NRJ Mobile (lignes, conso, rétablissement débit 500 Go)."""
+"""Intégration NRJ Mobile / Auchan Télécom (lignes, conso, rétablissement débit NRJ)."""
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry

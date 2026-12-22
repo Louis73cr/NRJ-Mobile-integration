@@ -10,8 +10,8 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import NrjApiError, NrjAuthError, NrjMobileClient
-from .const import CONF_PASSWORD, CONF_USERNAME, SCAN_INTERVAL
+from .api import DEFAULT_BRAND, NrjApiError, NrjAuthError, NrjMobileClient
+from .const import CONF_BRAND, CONF_PASSWORD, CONF_USERNAME, SCAN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -35,7 +35,9 @@ class NrjCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             async_get_clientsession(hass),
             entry.data[CONF_USERNAME],
             entry.data[CONF_PASSWORD],
+            entry.data.get(CONF_BRAND, DEFAULT_BRAND),
         )
+        self.brand = self.client.brand
         self.customer_id: int | None = None
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -44,12 +46,12 @@ class NrjCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             user = await self.client.get_user_info()
             raw_cid = ((user or {}).get("data") or {}).get("customerId")
             if raw_cid is None:
-                raise UpdateFailed("customerId absent de la réponse NRJ Mobile")
+                raise UpdateFailed(f"customerId absent de la réponse {self.brand.name}")
             cid = int(raw_cid)
             self.customer_id = cid
             lines_res = await self.client.get_lines_info(cid)
         except NrjAuthError as err:
-            raise ConfigEntryAuthFailed(f"Auth NRJ Mobile: {err}") from err
+            raise ConfigEntryAuthFailed(f"Auth {self.brand.name}: {err}") from err
         except NrjApiError as err:
             raise UpdateFailed(str(err)) from err
 

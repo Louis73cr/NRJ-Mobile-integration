@@ -1,4 +1,4 @@
-"""Client API NRJ Mobile (LM-WSC / Maya) — async, sans dépendance HA.
+"""Client API NRJ Mobile / Auchan Télécom (LM-WSC / Maya) — async, sans dépendance HA.
 
 Port du client Node (nrj-client.js) :
 - Auth OIDC PKCE directe (sans navigateur)
@@ -16,6 +16,7 @@ import hashlib
 import re
 import secrets
 import uuid
+from dataclasses import dataclass
 from typing import Any
 
 try:  # aiohttp est fourni par Home Assistant ; optionnel pour le self-check hors-ligne
@@ -23,13 +24,52 @@ try:  # aiohttp est fourni par Home Assistant ; optionnel pour le self-check hor
 except ModuleNotFoundError:  # pragma: no cover
     aiohttp = None  # type: ignore[assignment]
 
-BASE_API = "https://espace-client.nrjmobile.fr/api"
-KEYCLOAK = "https://oauth2.nrjmobile.fr/realms/nrj/protocol/openid-connect"
-REDIRECT_URI = "https://espace-client.nrjmobile.fr/callback?url=/connexion"
 RATE_LIMIT_S = 0.35  # anti-403 WAF : espacer les appels séquentiels
 
 _ACTION_RE = re.compile(r'action="([^"]+)"')
 _CODE_RE = re.compile(r"[?&#]code=([^&#]+)")
+
+
+@dataclass(frozen=True)
+class Brand:
+    """Une marque hébergée sur la même plateforme d'espace client."""
+
+    name: str
+    portal: str  # espace client : API et redirection OIDC
+    keycloak: str  # base OpenID Connect du realm
+    brand_code: str  # en-tête brand-code
+    login_fields: tuple[tuple[str, str], ...]  # postés en plus de username/password
+    fup_reset: bool  # bouton « rétablir le débit » proposé ?
+
+
+# Valeurs d'une marque : voir <portail>/assets/config/environment.json
+BRANDS: dict[str, Brand] = {
+    "nrj": Brand(
+        name="NRJ Mobile",
+        portal="https://espace-client.nrjmobile.fr",
+        keycloak="https://oauth2.nrjmobile.fr/realms/nrj/protocol/openid-connect",
+        brand_code="20",
+        login_fields=(("credentialId", ""),),
+        fup_reset=True,
+    ),
+    "auchan": Brand(
+        name="Auchan Télécom",
+        portal="https://espace-client.auchantelecom.fr",
+        # Realm « maya » : un realm « auchan » existe aussi, mais il refuse
+        # les identifiants de l'espace client.
+        keycloak="https://oauth2.auchantelecom.fr/realms/maya/protocol/openid-connect",
+        brand_code="10",
+        # Champs cachés du formulaire ; « step » est bien envoyé deux fois.
+        login_fields=(
+            ("rememberMe", "on"),
+            ("step", "username"),
+            ("step", "password"),
+            ("migratedFirstLogin", "0"),
+        ),
+        fup_reset=False,
+    ),
+}
+DEFAULT_BRAND = "nrj"  # entrées créées avant le choix de la marque
 
 
 class NrjAuthError(Exception):
@@ -76,7 +116,14 @@ def compute_effective_cost(quote: dict[str, Any] | None) -> dict[str, float | No
 class NrjMobileClient:
     """Client authentifié. Un token = ~5 min, on ré-authentifie à chaque cycle."""
 
-    def __init__(self, session: aiohttp.ClientSession, username: str, password: str):
+    def __init__(
+        self,
+        session: aiohttp.ClientSession,
+        username: str,
+        password: str,
+        brand: str = DEFAULT_BRAND,
+    ):
+        self.brand = BRANDS[brand]
         self._session = session
         self._username = username
         self._password = password
@@ -85,9 +132,11 @@ class NrjMobileClient:
 
     async def authenticate(self) -> None:
         verifier, challenge = _pkce()
+        keycloak = self.brand.keycloak
+        redirect_uri = f"{self.brand.portal}/callback?url=/connexion"
         params = {
             "client_id": "wsc-frontend",
-            "redirect_uri": REDIRECT_URI,
+            "redirect_uri": redirect_uri,
             "state": str(uuid.uuid4()),
             "response_mode": "fragment",
             "response_type": "code",
@@ -104,7 +153,7 @@ class NrjMobileClient:
         # au Bearer, sans cookie, via la session partagée (self._session).
         async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar()) as auth_s:
             async with auth_s.get(
-                f"{KEYCLOAK}/auth", params=params, allow_redirects=False
+                f"{keycloak}/auth", params=params, allow_redirects=False
             ) as r1:
                 html = await r1.text()
             m = _ACTION_RE.search(html)
@@ -114,21 +163,27 @@ class NrjMobileClient:
 
             async with auth_s.post(
                 login_url,
-                data={"username": self._username, "password": self._password, "credentialId": ""},
+                data=[
+                    ("username", self._username),
+                    ("password", self._password),
+                    *self.brand.login_fields,
+                ],
                 allow_redirects=False,
             ) as r2:
                 loc = r2.headers.get("location", "")
             cm = _CODE_RE.search(loc)
             if not cm:
-                raise NrjAuthError("Identifiants NRJ Mobile invalides ou flux Keycloak modifié.")
+                raise NrjAuthError(
+                    f"Identifiants {self.brand.name} invalides ou flux Keycloak modifié."
+                )
 
             async with auth_s.post(
-                f"{KEYCLOAK}/token",
+                f"{keycloak}/token",
                 data={
                     "code": cm.group(1),
                     "grant_type": "authorization_code",
                     "client_id": "wsc-frontend",
-                    "redirect_uri": REDIRECT_URI,
+                    "redirect_uri": redirect_uri,
                     "code_verifier": verifier,
                 },
             ) as tr:
@@ -143,14 +198,14 @@ class NrjMobileClient:
             "Accept": "application/json",
             "Content-Type": "application/json",
             "Collation": "fr",
-            "brand-code": "20",
+            "brand-code": self.brand.brand_code,
             "x-source": "LM-WSC",
             "x-session-id": self._session_id,
             "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         }
         async with self._session.request(
-            method, f"{BASE_API}{endpoint}", headers=headers, json=body
+            method, f"{self.brand.portal}/api{endpoint}", headers=headers, json=body
         ) as resp:
             text = await resp.text()
             if not resp.ok:
@@ -196,6 +251,8 @@ class NrjMobileClient:
         confirm=False -> renvoie le devis sans soumettre.
         confirm=True  -> soumet UNIQUEMENT si net <= 0 (sauf allow_paid=True).
         """
+        if not self.brand.fup_reset:
+            raise NrjApiError(f"Rétablissement non pris en charge pour {self.brand.name}.")
         await self.authenticate()  # token ~5 min : celui du dernier refresh est souvent expiré (401)
         ongoing = await self.get_ongoing_orders(customer_id, bid)
         has_pending = isinstance(ongoing, list) and any(

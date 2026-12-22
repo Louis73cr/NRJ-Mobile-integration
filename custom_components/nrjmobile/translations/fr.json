@@ -2,15 +2,16 @@
   "config": {
     "step": {
       "user": {
-        "title": "NRJ Mobile",
-        "description": "Identifiants de votre espace client NRJ Mobile.",
+        "title": "Espace client",
+        "description": "Choisissez votre opérateur et saisissez les identifiants de son espace client.",
         "data": {
+          "brand": "Opérateur",
           "username": "Identifiant",
           "password": "Mot de passe"
         }
       },
       "reauth_confirm": {
-        "title": "Réauthentification NRJ Mobile",
+        "title": "Réauthentification",
         "description": "Le mot de passe de {username} n'est plus valide. Saisissez le nouveau.",
         "data": {
           "password": "Mot de passe"
@@ -19,7 +20,7 @@
     },
     "error": {
       "invalid_auth": "Identifiant ou mot de passe invalide.",
-      "cannot_connect": "Connexion à NRJ Mobile impossible."
+      "cannot_connect": "Connexion à l'espace client impossible."
     },
     "abort": {
       "already_configured": "Ce compte est déjà configuré.",

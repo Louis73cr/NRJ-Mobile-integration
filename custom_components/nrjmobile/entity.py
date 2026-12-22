@@ -18,7 +18,7 @@ class NrjLineEntity(CoordinatorEntity[NrjCoordinator]):
         self._msisdn = msisdn
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, msisdn)},
-            manufacturer="NRJ Mobile",
+            manufacturer=coordinator.brand.name,
             name=f"Ligne {msisdn}",
             model=(self.line or {}).get("plan_name"),
         )
