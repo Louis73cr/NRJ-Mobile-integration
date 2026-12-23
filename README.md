@@ -2,11 +2,12 @@
   <img src="custom_components/nrjmobile/brand/icon.png" width="140" alt="NRJ Mobile">
 </p>
 
-<h1 align="center">NRJ Mobile — intégration Home Assistant</h1>
+<h1 align="center">NRJ Mobile / Auchan Télécom — intégration Home Assistant</h1>
 
 <p align="center">
   Suivi de consommation et <b>rétablissement du débit data</b> pour
-  l'espace client <a href="https://espace-client.nrjmobile.fr">NRJ Mobile</a>.
+  les espaces clients <a href="https://espace-client.nrjmobile.fr">NRJ Mobile</a>
+  et <a href="https://espace-client.auchantelecom.fr">Auchan Télécom</a>.
 </p>
 
 <p align="center">
@@ -16,7 +17,18 @@
   <img src="https://img.shields.io/badge/Home%20Assistant-2024.1%2B-049CDB?style=for-the-badge&logo=home-assistant&logoColor=white" alt="HA">
 </p>
 
-> ⚠️ **Intégration communautaire non officielle** — aucun lien avec NRJ Mobile / Bouygues Telecom. Usage personnel, pour son propre compte.
+> ⚠️ **Intégration communautaire non officielle** — aucun lien avec NRJ Mobile, Auchan Télécom ou Bouygues Telecom. Usage personnel, pour son propre compte.
+
+---
+
+## 📱 Opérateurs pris en charge
+
+| Opérateur | Consommation | Rétablissement du débit |
+| --- | --- | --- |
+| NRJ Mobile | ✅ | ✅ |
+| Auchan Télécom | ✅ | ❌ (aucun bouton créé) |
+
+Les deux espaces clients reposent sur la même plateforme. L'opérateur se choisit à la configuration.
 
 ---
 
@@ -58,13 +70,13 @@ Copie le dossier `custom_components/nrjmobile/` dans le dossier `config/custom_c
 
 [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nrjmobile)
 
-*Paramètres → Appareils et services → **Ajouter une intégration** → « NRJ Mobile »*, puis saisis **l'identifiant et le mot de passe** de ton espace client.
+*Paramètres → Appareils et services → **Ajouter une intégration** → « NRJ Mobile / Auchan Télécom »*, puis choisis ton **opérateur** et saisis **l'identifiant et le mot de passe** de ton espace client.
 
 L'intégration se connecte en OIDC/PKCE (Keycloak), récupère toutes tes lignes et interroge la consommation toutes les **30 minutes**.
 
 ---
 
-## 🔒 Rétablissement du débit — garde‑fou gratuit
+## 🔒 Rétablissement du débit (NRJ Mobile) — garde‑fou gratuit
 
 Le backend chiffre un « Frais de restauration » de 12 € **puis applique une remise équivalente → net 0 €**. Le bouton calcule le **coût net** (brut − remise) et **ne soumet la commande que si le net est 0 €**. Si un jour le net était > 0, le bouton échoue proprement **sans rien commander** : aucun prélèvement accidentel.
 

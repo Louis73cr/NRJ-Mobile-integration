@@ -21,6 +21,8 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
+    if not coordinator.brand.fup_reset:
+        return
     async_add_entities(
         NrjResetButton(coordinator, msisdn)
         for msisdn in (coordinator.data or {}).get("lines", {})

@@ -2,15 +2,16 @@
   "config": {
     "step": {
       "user": {
-        "title": "NRJ Mobile",
-        "description": "Your NRJ Mobile customer area credentials.",
+        "title": "Customer area",
+        "description": "Pick your operator and enter your customer area credentials.",
         "data": {
+          "brand": "Operator",
           "username": "Username",
           "password": "Password"
         }
       },
       "reauth_confirm": {
-        "title": "Reauthenticate NRJ Mobile",
+        "title": "Reauthenticate",
         "description": "The password for {username} is no longer valid. Enter the new one.",
         "data": {
           "password": "Password"
@@ -19,7 +20,7 @@
     },
     "error": {
       "invalid_auth": "Invalid username or password.",
-      "cannot_connect": "Cannot connect to NRJ Mobile."
+      "cannot_connect": "Cannot connect to the customer area."
     },
     "abort": {
       "already_configured": "This account is already configured.",
